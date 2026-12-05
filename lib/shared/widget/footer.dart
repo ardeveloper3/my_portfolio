@@ -1,6 +1,5 @@
 // lib/shared/widgets/footer.dart
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_theme.dart';
 
 class PortfolioFooter extends StatelessWidget {
@@ -11,9 +10,7 @@ class PortfolioFooter extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: AppColors.cyan.withOpacity(0.1)),
-        ),
+        border: Border(top: BorderSide(color: AppColors.cyan.withOpacity(0.1))),
       ),
       child: Center(
         child: ConstrainedBox(
@@ -79,11 +76,15 @@ class PortfolioFooter extends StatelessWidget {
                     children: [
                       const Text(
                         'Built with ',
-                        style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textMuted,
+                        ),
                       ),
-                      const Text(
-                        '❤️',
-                        style: TextStyle(fontSize: 13),
+                      const Icon(
+                        Icons.favorite,
+                        size: 13,
+                        color: AppColors.cyan,
                       ),
                       const Text(
                         ' using Flutter',

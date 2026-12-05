@@ -1,9 +1,9 @@
 // lib/featured/about/prsentation/screens/about_section.dart
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import '../../../../core/constance/app_constance.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/url_lunch.dart';
 import '../../../../shared/widget/glass_card.dart';
 import '../../../../shared/widget/glow_button.dart';
 import '../../../../shared/widget/section_header.dart';
@@ -140,7 +140,7 @@ class _AboutText extends StatelessWidget {
                   label: 'Download CV',
                   icon: Icons.download_rounded,
                   variant: GlowButtonVariant.outlined,
-                  onTap: () {},
+                  onTap: launchCvDownload,
                 ),
               ],
             ),

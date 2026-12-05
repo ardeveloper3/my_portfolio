@@ -1,10 +1,14 @@
 // lib/featured/hero/presentation/screens/hero_section.dart
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:animated_text_kit/animated_text_kit.dart';
+import 'package:visibility_detector/visibility_detector.dart';
 import '../../../../core/constance/app_constance.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/url_lunch.dart';
 import '../../../../shared/provider/scroll_provider.dart';
 import '../../../../shared/widget/glow_button.dart';
 
@@ -22,26 +26,6 @@ class HeroSection extends ConsumerWidget {
       height: size.height,
       child: Stack(
         children: [
-          // ── Particle background ──────────────────────────────
-          Positioned.fill(
-            child: Container(color: AppColors.cyan.withValues(alpha: 0.1)),
-          ),
-
-          // ── Radial glow blobs ────────────────────────────────
-          Positioned(
-            top: -200,
-            left: -200,
-            child: _GlowBlob(color: AppColors.cyan, size: 600),
-          ),
-          Positioned(
-            bottom: -100,
-            right: -100,
-            child: _GlowBlob(color: AppColors.purple, size: 500),
-          ),
-
-          // ── Grid overlay ─────────────────────────────────────
-          Positioned.fill(child: _GridOverlay()),
-
           // ── Main content ─────────────────────────────────────
           Positioned.fill(
             child: SingleChildScrollView(
@@ -253,7 +237,7 @@ class _HeroText extends ConsumerWidget {
                 GlowButton(
                   label: 'Hire Me',
                   icon: Icons.send_rounded,
-                  onTap: () {},
+                  onTap: () => launchUrlString(AppConstants.whatsAppUrl),
                 ),
                 GlowButton(
                   label: 'View Projects',
@@ -275,7 +259,7 @@ class _HeroText extends ConsumerWidget {
                   icon: Icons.download_rounded,
                   variant: GlowButtonVariant.outlined,
                   color: AppColors.purple,
-                  onTap: () {},
+                  onTap: launchCvDownload,
                 ),
               ],
             )
@@ -303,110 +287,239 @@ class _AvatarWidget extends StatefulWidget {
 }
 
 class _AvatarWidgetState extends State<_AvatarWidget>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _ctrl;
+    with TickerProviderStateMixin {
+  late AnimationController _floatCtrl;
+  late AnimationController _orbitCtrl;
   late Animation<double> _float;
+  bool _visible = true;
+  bool _tickerEnabled = true;
+
+  static const _orbitAssets = [
+    'assets/images/flutter.png',
+    'assets/images/c++.png',
+    'assets/images/firebase.png',
+    'assets/images/supabase.png',
+    'assets/images/appwrite.png',
+  ];
 
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(
+    _floatCtrl = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
-    )..repeat(reverse: true);
-
+    );
+    _orbitCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 18),
+    );
     _float = Tween<double>(
-      begin: -10,
-      end: 10,
-    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
+      begin: -8,
+      end: 8,
+    ).animate(CurvedAnimation(parent: _floatCtrl, curve: Curves.easeInOut));
+    _startAnimations();
+  }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _tickerEnabled = TickerMode.valuesOf(context).enabled;
+    _updateAnimations();
+  }
+
+  void _startAnimations() {
+    if (!mounted) return;
+    if (!_floatCtrl.isAnimating) {
+      _floatCtrl.repeat(reverse: true);
+    }
+    if (!_orbitCtrl.isAnimating) {
+      _orbitCtrl.repeat();
+    }
+  }
+
+  void _stopAnimations() {
+    if (_floatCtrl.isAnimating) _floatCtrl.stop();
+    if (_orbitCtrl.isAnimating) _orbitCtrl.stop();
+  }
+
+  void _updateAnimations() {
+    if (_visible && _tickerEnabled) {
+      _startAnimations();
+    } else {
+      _stopAnimations();
+    }
   }
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _floatCtrl.dispose();
+    _orbitCtrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-          animation: _float,
-          builder: (_, child) {
-            return Transform.translate(
-              offset: Offset(0, _float.value),
-              child: child,
-            );
-          },
+    final canvasSize = widget.size + 100;
 
-          child: Center(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Outer glow ring
-                Container(
-                  width: widget.size + 40,
-                  height: widget.size + 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.cyan.withValues(alpha: 0.2),
-                      width: 1,
-                    ),
-                  ),
-                ),
-                // Mid ring
-                Container(
-                  width: widget.size + 16,
-                  height: widget.size + 16,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.purple.withValues(alpha: 0.3),
-                      width: 1.5,
-                    ),
-                  ),
-                ),
-                // Avatar
-                Container(
-                  width: widget.size,
-                  height: widget.size,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppColors.cyan.withValues(alpha: 0.2),
-                        AppColors.purple.withValues(alpha: 0.2),
+    return VisibilityDetector(
+      key: ValueKey('hero-avatar-${identityHashCode(widget)}'),
+      onVisibilityChanged: (info) {
+        final isVisible = info.visibleFraction > 0.05;
+        if (isVisible != _visible) {
+          _visible = isVisible;
+          _updateAnimations();
+        }
+      },
+      child:
+          AnimatedBuilder(
+                animation: _float,
+                builder: (_, child) {
+                  return Transform.translate(
+                    offset: Offset(0, _float.value),
+                    child: child,
+                  );
+                },
+                child: Center(
+                  child: SizedBox(
+                    width: canvasSize,
+                    height: canvasSize,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          width: widget.size + 40,
+                          height: widget.size + 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.cyan.withValues(alpha: 0.25),
+                              width: 1,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          width: widget.size + 16,
+                          height: widget.size + 16,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.purple.withValues(alpha: 0.35),
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          width: widget.size,
+                          height: widget.size,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                AppColors.cyan.withValues(alpha: 0.2),
+                                AppColors.purple.withValues(alpha: 0.2),
+                              ],
+                            ),
+                            border: Border.all(
+                              color: AppColors.cyan.withValues(alpha: 0.4),
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.cyan.withValues(alpha: 0.2),
+                                blurRadius: 40,
+                                spreadRadius: 5,
+                              ),
+                              BoxShadow(
+                                color: AppColors.purple.withValues(alpha: 0.15),
+                                blurRadius: 60,
+                                spreadRadius: 10,
+                              ),
+                            ],
+                          ),
+                          child: ClipOval(
+                            child: Image.asset(
+                              'assets/images/img.png',
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                        AnimatedBuilder(
+                          animation: _orbitCtrl,
+                          builder: (_, _) {
+                            final center = canvasSize / 2;
+                            final radius = (widget.size + 58) / 2;
+                            final iconSize = widget.size < 200 ? 38.0 : 48.0;
+
+                            return Stack(
+                              children: List.generate(_orbitAssets.length, (
+                                index,
+                              ) {
+                                final baseAngle =
+                                    (index *
+                                        2 *
+                                        3.1415926535 /
+                                        _orbitAssets.length) -
+                                    3.1415926535 / 2;
+                                final angle =
+                                    baseAngle +
+                                    (_orbitCtrl.value * 2 * 3.1415926535);
+                                final dx =
+                                    center +
+                                    radius * math.cos(angle) -
+                                    iconSize / 2;
+                                final dy =
+                                    center +
+                                    radius * math.sin(angle) -
+                                    iconSize / 2;
+
+                                return Positioned(
+                                  left: dx,
+                                  top: dy,
+                                  child: Container(
+                                    width: iconSize,
+                                    height: iconSize,
+                                    padding: const EdgeInsets.all(7),
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.surface,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: AppColors.cyan.withValues(
+                                          alpha: 0.45,
+                                        ),
+                                        width: 1,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppColors.cyan.withValues(
+                                            alpha: 0.18,
+                                          ),
+                                          blurRadius: 14,
+                                        ),
+                                      ],
+                                    ),
+                                    child: Image.asset(
+                                      _orbitAssets[index],
+                                      fit: BoxFit.contain,
+                                    ),
+                                  ),
+                                );
+                              }),
+                            );
+                          },
+                        ),
                       ],
                     ),
-                    border: Border.all(
-                      color: AppColors.cyan.withValues(alpha: 0.4),
-                      width: 2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.cyan.withValues(alpha: 0.2),
-                        blurRadius: 40,
-                        spreadRadius: 5,
-                      ),
-                      BoxShadow(
-                        color: AppColors.purple.withValues(alpha: 0.15),
-                        blurRadius: 60,
-                        spreadRadius: 10,
-                      ),
-                    ],
                   ),
-                  child: ClipOval(child: Image.asset("assets/images/img.png")),
                 ),
-              ],
-            ),
-          ),
-        )
-        .animate()
-        .fadeIn(delay: 400.ms, duration: 800.ms)
-        .scale(begin: const Offset(0.8, 0.8), end: const Offset(1, 1));
+              )
+              .animate()
+              .fadeIn(delay: 400.ms, duration: 800.ms)
+              .scale(begin: const Offset(0.8, 0.8), end: const Offset(1, 1)),
+    );
   }
 }
 
@@ -417,10 +530,10 @@ class _SocialRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final socials = [
-      (Icons.code, 'GitHub', AppColors.textSecondary),
-      (Icons.work, 'LinkedIn', AppColors.cyan),
-      (Icons.facebook, 'Facebook', AppColors.purple),
-      (Icons.email, 'Email', AppColors.pink),
+      (Icons.code, 'GitHub', AppColors.textSecondary, AppConstants.github),
+      (Icons.chat, 'WhatsApp', AppColors.cyan, AppConstants.whatsAppUrl),
+      (Icons.facebook, 'Facebook', AppColors.purple, AppConstants.facebook),
+      (Icons.email, 'Email', AppColors.pink, 'mailto:${AppConstants.email}'),
     ];
 
     return Row(
@@ -428,7 +541,7 @@ class _SocialRow extends StatelessWidget {
           ? MainAxisAlignment.center
           : MainAxisAlignment.start,
       children: socials.map((s) {
-        return _SocialIcon(icon: s.$1, label: s.$2, color: s.$3);
+        return _SocialIcon(icon: s.$1, label: s.$2, color: s.$3, url: s.$4);
       }).toList(),
     );
   }
@@ -438,10 +551,12 @@ class _SocialIcon extends StatefulWidget {
   final IconData icon;
   final String label;
   final Color color;
+  final String url;
   const _SocialIcon({
     required this.icon,
     required this.label,
     required this.color,
+    required this.url,
   });
 
   @override
@@ -453,89 +568,47 @@ class _SocialIconState extends State<_SocialIcon> {
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        margin: const EdgeInsets.only(right: 16),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: _hovered
-                ? widget.color.withValues(alpha: 0.6)
-                : AppColors.borderSubtle,
+    return Tooltip(
+      message: widget.label,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          onTap: () => launchUrlString(widget.url),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            margin: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: _hovered
+                    ? widget.color.withValues(alpha: 0.6)
+                    : AppColors.borderSubtle,
+              ),
+              color: _hovered
+                  ? widget.color.withValues(alpha: 0.1)
+                  : Colors.transparent,
+              boxShadow: _hovered
+                  ? [
+                      BoxShadow(
+                        color: widget.color.withValues(alpha: 0.3),
+                        blurRadius: 12,
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Icon(
+              widget.icon,
+              size: 20,
+              color: _hovered ? widget.color : AppColors.textSecondary,
+            ),
           ),
-          color: _hovered
-              ? widget.color.withValues(alpha: 0.1)
-              : Colors.transparent,
-          boxShadow: _hovered
-              ? [
-                  BoxShadow(
-                    color: widget.color.withValues(alpha: 0.3),
-                    blurRadius: 12,
-                  ),
-                ]
-              : null,
-        ),
-        child: Icon(
-          widget.icon,
-          size: 20,
-          color: _hovered ? widget.color : AppColors.textSecondary,
         ),
       ),
     );
   }
-}
-
-class _GlowBlob extends StatelessWidget {
-  final Color color;
-  final double size;
-  const _GlowBlob({required this.color, required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color.withValues(alpha: 0.12), Colors.transparent],
-        ),
-      ),
-    );
-  }
-}
-
-class _GridOverlay extends StatelessWidget {
-  const _GridOverlay();
-
-  @override
-  Widget build(BuildContext context) {
-    return Opacity(opacity: 0.03, child: CustomPaint(painter: _GridPainter()));
-  }
-}
-
-class _GridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.cyan
-      ..strokeWidth = 1;
-    const step = 60.0;
-    for (double x = 0; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (double y = 0; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_) => false;
 }
 
 class _ScrollIndicator extends StatefulWidget {
@@ -573,7 +646,7 @@ class _ScrollIndicatorState extends State<_ScrollIndicator>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _anim,
-      builder: (_, __) {
+      builder: (_, _) {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [

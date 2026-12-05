@@ -7,12 +7,15 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:my_portfolliow/main.dart';
 
 void main() {
   testWidgets('PortfolioApp loads successfully', (WidgetTester tester) async {
-    await tester.pumpWidget(const PortfolioApp());
+    await tester.pumpWidget(const ProviderScope(child: PortfolioApp()));
+    await tester.pump(const Duration(milliseconds: 2600));
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(PortfolioApp), findsOneWidget);
     expect(find.byType(MaterialApp), findsOneWidget);

@@ -6,7 +6,6 @@ import 'package:visibility_detector/visibility_detector.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/constance/app_constance.dart';
 import '../../../../shared/widget/section_header.dart';
-import '../../../../shared/widget/glass_card.dart';
 import '../../provider/skill_provider.dart';
 
 class SkillsSection extends ConsumerStatefulWidget {
@@ -24,7 +23,8 @@ class _SkillsSectionState extends ConsumerState<SkillsSection> {
     final skills = ref.watch(filteredSkillsProvider);
     final categories = ref.watch(skillCategoriesProvider);
     final activeCategory = ref.watch(skillCategoryProvider);
-    final isMobile = MediaQuery.of(context).size.width < AppSizes.mobileBreakpoint;
+    final isMobile =
+        MediaQuery.sizeOf(context).width < AppSizes.mobileBreakpoint;
 
     return VisibilityDetector(
       key: const Key('skills-section'),
@@ -45,9 +45,9 @@ class _SkillsSectionState extends ConsumerState<SkillsSection> {
             ],
           ),
         ),
-        padding: const EdgeInsets.symmetric(
-          vertical: AppSizes.sectionPaddingV,
-          horizontal: AppSizes.sectionPaddingH,
+        padding: EdgeInsets.symmetric(
+          vertical: isMobile ? 48 : AppSizes.sectionPaddingV,
+          horizontal: isMobile ? 12 : AppSizes.sectionPaddingH,
         ),
         child: Center(
           child: ConstrainedBox(
@@ -57,9 +57,10 @@ class _SkillsSectionState extends ConsumerState<SkillsSection> {
                 const SectionHeader(
                   label: 'My Skills',
                   title: 'Technical Expertise',
-                  subtitle: 'Technologies and tools I use to build exceptional products.',
+                  subtitle:
+                      'Technologies and tools I use to build exceptional products.',
                 ),
-                const SizedBox(height: 48),
+                const SizedBox(height: 32),
 
                 // Filter tabs
                 Wrap(
@@ -71,12 +72,13 @@ class _SkillsSectionState extends ConsumerState<SkillsSection> {
                     return _FilterChip(
                       label: cat,
                       isActive: isActive,
-                      onTap: () => ref.read(skillCategoryProvider.notifier).state = cat,
+                      onTap: () =>
+                          ref.read(skillCategoryProvider.notifier).state = cat,
                     );
                   }).toList(),
                 ),
 
-                const SizedBox(height: 48),
+                const SizedBox(height: 32),
 
                 // Skills grid
                 LayoutBuilder(
@@ -88,8 +90,8 @@ class _SkillsSectionState extends ConsumerState<SkillsSection> {
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: crossAxis,
                         crossAxisSpacing: 16,
-                        mainAxisSpacing: 16,
-                        childAspectRatio: crossAxis == 2 ? 3.5 : 4,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: crossAxis == 2 ? 5 : 3.5,
                       ),
                       itemCount: skills.length,
                       itemBuilder: (_, i) => _SkillCard(
@@ -114,7 +116,11 @@ class _FilterChip extends StatefulWidget {
   final bool isActive;
   final VoidCallback onTap;
 
-  const _FilterChip({required this.label, required this.isActive, required this.onTap});
+  const _FilterChip({
+    required this.label,
+    required this.isActive,
+    required this.onTap,
+  });
 
   @override
   State<_FilterChip> createState() => _FilterChipState();
@@ -136,19 +142,23 @@ class _FilterChipState extends State<_FilterChip> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(100),
-            gradient: widget.isActive ? AppColors.cyanPurpleGradient : null,
             border: Border.all(
               color: widget.isActive || _hovered
                   ? AppColors.cyan.withValues(alpha: 0.6)
                   : AppColors.borderSubtle,
             ),
             color: widget.isActive
-                ? null
+                ? AppColors.cyan.withValues(alpha: 0.1)
                 : _hovered
                 ? AppColors.cyan.withValues(alpha: 0.08)
                 : Colors.transparent,
             boxShadow: widget.isActive
-                ? [BoxShadow(color: AppColors.cyan.withValues(alpha: 0.3), blurRadius: 12)]
+                ? [
+                    BoxShadow(
+                      color: AppColors.cyan.withValues(alpha: 0.3),
+                      blurRadius: 12,
+                    ),
+                  ]
                 : null,
           ),
           child: Text(
@@ -170,7 +180,11 @@ class _SkillCard extends StatefulWidget {
   final int index;
   final bool animate;
 
-  const _SkillCard({required this.skill, required this.index, required this.animate});
+  const _SkillCard({
+    required this.skill,
+    required this.index,
+    required this.animate,
+  });
 
   @override
   State<_SkillCard> createState() => _SkillCardState();
@@ -189,9 +203,10 @@ class _SkillCardState extends State<_SkillCard>
       vsync: this,
       duration: const Duration(milliseconds: 1000),
     );
-    _progress = Tween<double>(begin: 0, end: widget.skill.level).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic),
-    );
+    _progress = Tween<double>(
+      begin: 0,
+      end: widget.skill.level,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
   }
 
   @override
@@ -212,119 +227,126 @@ class _SkillCardState extends State<_SkillCard>
 
   @override
   Widget build(BuildContext context) {
+    final isCompact =
+        MediaQuery.sizeOf(context).width < AppSizes.mobileBreakpoint;
     return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: _hovered
-              ? LinearGradient(
-            colors: [
-              widget.skill.color.withValues(alpha: 0.15),
-              AppColors.bgCard,
-            ],
-          )
-              : const LinearGradient(
-            colors: [AppColors.bgCard, AppColors.bgCard],
-          ),
-          border: Border.all(
-            color: _hovered
-                ? widget.skill.color.withValues(alpha: 0.5)
-                : AppColors.borderGlass,
-          ),
-          boxShadow: _hovered
-              ? [
-            BoxShadow(
-              color: widget.skill.color.withValues(alpha: 0.15),
-              blurRadius: 20,
-              spreadRadius: 0,
-            )
-          ]
-              : null,
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
-              children: [
-                Text(
-                  widget.skill.icon,
-                  style: const TextStyle(fontSize: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    widget.skill.name,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              gradient: _hovered
+                  ? LinearGradient(
+                      colors: [
+                        widget.skill.color.withValues(alpha: 0.15),
+                        AppColors.bgCard,
+                      ],
+                    )
+                  : const LinearGradient(
+                      colors: [AppColors.bgCard, AppColors.bgCard],
                     ),
-                  ),
+              border: Border.all(
+                color: _hovered
+                    ? widget.skill.color.withValues(alpha: 0.5)
+                    : AppColors.borderGlass,
+              ),
+              boxShadow: _hovered
+                  ? [
+                      BoxShadow(
+                        color: widget.skill.color.withValues(alpha: 0.15),
+                        blurRadius: 20,
+                        spreadRadius: 0,
+                      ),
+                    ]
+                  : null,
+            ),
+            padding: EdgeInsets.all(isCompact ? 10 : 16),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      widget.skill.icon,
+                      size: isCompact ? 16 : 20,
+                      color: AppColors.cyan,
+                    ),
+                    SizedBox(width: isCompact ? 6 : 12),
+                    Expanded(
+                      child: Text(
+                        widget.skill.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: isCompact ? 11 : 15,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    AnimatedBuilder(
+                      animation: _progress,
+                      builder: (_, __) {
+                        return Text(
+                          '${(_progress.value * 100).toInt()}%',
+                          style: TextStyle(
+                            fontSize: isCompact ? 10 : 13,
+                            fontWeight: FontWeight.w700,
+                            color: widget.skill.color,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 10),
                 AnimatedBuilder(
                   animation: _progress,
                   builder: (_, __) {
-                    return Text(
-                      '${(_progress.value * 100).toInt()}%',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: widget.skill.color,
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: Stack(
+                        children: [
+                          Container(height: 6, color: AppColors.borderGlass),
+                          FractionallySizedBox(
+                            widthFactor: _progress.value,
+                            child: Container(
+                              height: 6,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    widget.skill.color,
+                                    AppColors.cyanDim,
+                                  ],
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: widget.skill.color.withValues(
+                                      alpha: 0.5,
+                                    ),
+                                    blurRadius: 6,
+                                    spreadRadius: 0,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     );
                   },
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            AnimatedBuilder(
-              animation: _progress,
-              builder: (_, __) {
-                return ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: Stack(
-                    children: [
-                      Container(
-                        height: 6,
-                        color: AppColors.borderGlass,
-                      ),
-                      FractionallySizedBox(
-                        widthFactor: _progress.value,
-                        child: Container(
-                          height: 6,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [widget.skill.color, AppColors.purple],
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: widget.skill.color.withValues(alpha: 0.5),
-                                blurRadius: 6,
-                                spreadRadius: 0,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    )
+          ),
+        )
         .animate()
         .fadeIn(
-      delay: Duration(milliseconds: widget.index * 50),
-      duration: 400.ms,
-    )
+          delay: Duration(milliseconds: widget.index * 50),
+          duration: 400.ms,
+        )
         .slideY(begin: 0.2, end: 0);
   }
 }

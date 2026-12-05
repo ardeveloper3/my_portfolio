@@ -1,6 +1,5 @@
 // lib/features/experience/presentation/screens/experience_section.dart
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/constance/app_constance.dart';
@@ -19,47 +18,40 @@ class _ExperienceSectionState extends State<ExperienceSection> {
 
   static const _experiences = [
     _Experience(
-      period: '2024 – Present',
+      period: 'Sep 2023 – Apr 2024',
       role: 'Senior Flutter Developer',
-      company: 'Freelance / Independent',
+      company: 'Wezio Technologies · New Delhi, India',
       description:
-      'Building production-grade mobile apps and backend systems for international clients. '
-          'Specializing in complex state management, real-time features, and performance optimization.',
-      tags: ['Flutter', 'Serverpod', 'Docker', 'Redis'],
-      icon: '🚀',
-      isCurrent: true,
-    ),
-    _Experience(
-      period: '2022 – 2024',
-      role: 'Flutter & Backend Developer',
-      company: 'Tech Startup',
-      description:
-      'Led development of a school management platform serving 5000+ users. '
-          'Built JWT auth backend, notification system, and CI/CD pipeline.',
-      tags: ['Flutter', 'Node.js', 'Firebase', 'JWT'],
-      icon: '💼',
+          'Led development of production Flutter apps for logistics, sports, and utilities. '
+          'Built Moon Sport with live scores and event management, and SharLink with maps '
+          'and live bus tracking. Collaborated with design, QA, and backend teams, and '
+          'supported junior developers through code reviews and mentorship.',
+      tags: ['Flutter', 'Maps', 'Real-time features', 'Agile'],
+      icon: Icons.work_outline,
       isCurrent: false,
     ),
     _Experience(
-      period: '2021 – 2022',
-      role: 'Mobile Developer',
-      company: 'Software Agency',
+      period: 'May 2023 – Aug 2023',
+      role: 'Flutter App Developer',
+      company: 'Sky IT Solutions · Dhaka, Bangladesh',
       description:
-      'Developed 10+ Flutter apps for clients across education, ecommerce, and health sectors. '
-          'Implemented clean architecture patterns and RESTful API integrations.',
-      tags: ['Flutter', 'REST API', 'Firebase'],
-      icon: '📱',
+          'Developed and deployed scalable mobile apps for local clients. Integrated APIs, '
+          'Firebase services, and real-time database features while working with stakeholders '
+          'to shape clean user experiences and deliver on schedule.',
+      tags: ['Flutter', 'APIs', 'Firebase', 'Real-time database'],
+      icon: Icons.work_outline,
       isCurrent: false,
     ),
     _Experience(
-      period: '2020 – 2021',
-      role: 'Junior Flutter Developer',
-      company: 'Self-taught / Open Source',
+      period: 'Jan 2023 – Aug 2023',
+      role: 'Flutter Development Intern + Instructor',
+      company: 'IT Lab Plus · Bhola, Barisal',
       description:
-      'Started Flutter journey. Built personal projects, contributed to open source packages, '
-          'and developed foundational skills in Dart, state management, and UI design.',
-      tags: ['Flutter', 'Dart', 'UI/UX'],
-      icon: '🌱',
+          'Led practical Flutter training for beginner and intermediate students, mentoring '
+          'learners one-on-one. Reviewed code and taught Git best practices, helped troubleshoot '
+          'development issues, and guided students through app deployment.',
+      tags: ['Flutter', 'Git', 'Mentoring', 'Code review'],
+      icon: Icons.school_outlined,
       isCurrent: false,
     ),
   ];
@@ -99,7 +91,7 @@ class _ExperienceSectionState extends State<ExperienceSection> {
                   title: 'My Experience',
                   subtitle: 'The path that shaped me as a developer.',
                 ),
-                const SizedBox(height: 64),
+                const SizedBox(height: 32),
                 ..._experiences.asMap().entries.map((e) {
                   return _TimelineItem(
                     experience: e.value,
@@ -123,7 +115,7 @@ class _Experience {
   final String company;
   final String description;
   final List<String> tags;
-  final String icon;
+  final IconData icon;
   final bool isCurrent;
 
   const _Experience({
@@ -185,17 +177,18 @@ class _TimelineItem extends StatelessWidget {
                         ),
                         boxShadow: experience.isCurrent
                             ? [
-                          BoxShadow(
-                            color: AppColors.cyan.withValues(alpha: 0.3),
-                            blurRadius: 12,
-                          )
-                        ]
+                                BoxShadow(
+                                  color: AppColors.cyan.withValues(alpha: 0.3),
+                                  blurRadius: 12,
+                                ),
+                              ]
                             : null,
                       ),
                       child: Center(
-                        child: Text(
+                        child: Icon(
                           experience.icon,
-                          style: const TextStyle(fontSize: 20),
+                          size: 20,
+                          color: AppColors.cyan,
                         ),
                       ),
                     ),
@@ -243,12 +236,18 @@ class _TimelineItem extends StatelessWidget {
                                     Container(
                                       margin: const EdgeInsets.only(bottom: 8),
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 10, vertical: 3),
+                                        horizontal: 10,
+                                        vertical: 3,
+                                      ),
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(4),
-                                        color: AppColors.cyan.withValues(alpha: 0.1),
+                                        color: AppColors.cyan.withValues(
+                                          alpha: 0.1,
+                                        ),
                                         border: Border.all(
-                                          color: AppColors.cyan.withValues(alpha: 0.4),
+                                          color: AppColors.cyan.withValues(
+                                            alpha: 0.4,
+                                          ),
                                         ),
                                       ),
                                       child: Row(
@@ -296,11 +295,15 @@ class _TimelineItem extends StatelessWidget {
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(6),
                                 color: AppColors.bgPrimary,
-                                border: Border.all(color: AppColors.borderSubtle),
+                                border: Border.all(
+                                  color: AppColors.borderSubtle,
+                                ),
                               ),
                               child: Text(
                                 experience.period,
@@ -328,12 +331,17 @@ class _TimelineItem extends StatelessWidget {
                           children: experience.tags.map((tag) {
                             return Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 3),
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(4),
                                 color: AppColors.purple.withValues(alpha: 0.08),
                                 border: Border.all(
-                                    color: AppColors.purple.withValues(alpha: 0.3)),
+                                  color: AppColors.purple.withValues(
+                                    alpha: 0.3,
+                                  ),
+                                ),
                               ),
                               child: Text(
                                 tag,

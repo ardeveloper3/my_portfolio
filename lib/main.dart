@@ -4,14 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:my_portfolliow/shared/widget/loading_screen.dart';
 import 'core/theme/app_theme.dart';
 import 'featured/home/presentation/screens/home_screen.dart';
-
+import 'shared/provider/scroll_provider.dart';
 
 void main() {
-  runApp(
-    const ProviderScope(
-      child: PortfolioApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: PortfolioApp()));
 }
 
 class PortfolioApp extends ConsumerWidget {
@@ -22,7 +18,9 @@ class PortfolioApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Ashikur Rahman — Flutter Developer',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ref.watch(themeModeProvider),
       home: const _AppRoot(),
     );
   }
@@ -41,9 +39,7 @@ class _AppRootState extends State<_AppRoot> {
   @override
   Widget build(BuildContext context) {
     if (!_loaded) {
-      return LoadingScreen(
-        onComplete: () => setState(() => _loaded = true),
-      );
+      return LoadingScreen(onComplete: () => setState(() => _loaded = true));
     }
 
     return const HomeScreen();

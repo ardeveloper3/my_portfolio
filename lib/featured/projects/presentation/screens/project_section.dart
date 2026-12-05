@@ -5,24 +5,24 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/constance/app_constance.dart';
 import '../../../../shared/widget/section_header.dart';
-import '../../../../shared/widget/glow_button.dart';
+import '../../../../shared/widget/remote_image.dart';
 import '../../provider/project_provider.dart';
+import 'project_detail_page.dart';
+import '../../../../core/utils/url_lunch.dart';
 
 class ProjectsSection extends ConsumerWidget {
   const ProjectsSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final projects = ref.watch(filteredProjectsProvider);
-    final categories = ref.watch(projectCategoriesProvider);
+    final projects = ref.watch(projectsProvider);
     final activeFilter = ref.watch(projectFilterProvider);
     final isMobile =
-        MediaQuery.of(context).size.width < AppSizes.mobileBreakpoint;
-
+        MediaQuery.sizeOf(context).width < AppSizes.mobileBreakpoint;
     return Container(
-      padding: const EdgeInsets.symmetric(
-        vertical: AppSizes.sectionPaddingV,
-        horizontal: AppSizes.sectionPaddingH,
+      padding: EdgeInsets.symmetric(
+        vertical: isMobile ? 48 : AppSizes.sectionPaddingV,
+        horizontal: isMobile ? 12 : AppSizes.sectionPaddingH,
       ),
       child: Center(
         child: ConstrainedBox(
@@ -33,48 +33,114 @@ class ProjectsSection extends ConsumerWidget {
                 label: 'Portfolio',
                 title: 'Featured Projects',
                 subtitle:
-                    'A selection of my best work across mobile, backend, and game development.',
+                    'Explore my web and mobile projects, their features, and the technology behind them.',
               ),
-              const SizedBox(height: 48),
-
-              // Filter tabs
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                alignment: WrapAlignment.center,
-                children: categories.map((cat) {
-                  final isActive = activeFilter == cat;
-                  return _FilterTab(
-                    label: cat,
-                    isActive: isActive,
-                    onTap: () =>
-                        ref.read(projectFilterProvider.notifier).state = cat,
-                  );
-                }).toList(),
-              ),
-
-              const SizedBox(height: 48),
-
-              // Projects grid
-              LayoutBuilder(
-                builder: (_, constraints) {
-                  final crossAxis = constraints.maxWidth > 900
-                      ? 3
-                      : constraints.maxWidth > 600
-                      ? 2
-                      : 1;
-                  return GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: crossAxis,
-                      crossAxisSpacing: 20,
-                      mainAxisSpacing: 20,
-                      childAspectRatio: 0.85,
+              const SizedBox(height: 32),
+              projects.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(48),
+                  child: CircularProgressIndicator(color: AppColors.cyan),
+                ),
+                error: (_, _) => Column(
+                  children: [
+                    const Text(
+                      'Projects could not be loaded.',
+                      style: TextStyle(color: AppColors.textSecondary),
                     ),
-                    itemCount: projects.length,
-                    itemBuilder: (_, i) =>
-                        _ProjectCard(project: projects[i], index: i),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () => ref.invalidate(projectsProvider),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Try again'),
+                    ),
+                  ],
+                ),
+                data: (allProjects) {
+                  final categories = [
+                    'All',
+                    ...allProjects.map((project) => project.category).toSet(),
+                  ];
+                  final visibleProjects = activeFilter == 'All'
+                      ? allProjects
+                      : allProjects
+                            .where(
+                              (project) => project.category == activeFilter,
+                            )
+                            .toList(growable: false);
+
+                  return Column(
+                    children: [
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        alignment: WrapAlignment.center,
+                        children: categories.map((category) {
+                          return _FilterTab(
+                            label: category,
+                            isActive: activeFilter == category,
+                            onTap: () =>
+                                ref.read(projectFilterProvider.notifier).state =
+                                    category,
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 24),
+                      if (visibleProjects.isEmpty)
+                        const Text(
+                          'No projects available yet.',
+                          style: TextStyle(color: AppColors.textSecondary),
+                        )
+                      else
+                        LayoutBuilder(
+                          builder: (_, constraints) {
+                            if (isMobile) {
+                              final cardWidth = (constraints.maxWidth - 32) / 2;
+                              return SizedBox(
+                                height: 280,
+                                child: ListView.separated(
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: visibleProjects.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(width: 12),
+                                  itemBuilder: (_, index) => SizedBox(
+                                    width: cardWidth,
+                                    child: _ProjectCard(
+                                      project: visibleProjects[index],
+                                      index: index,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+                            final crossAxis = constraints.maxWidth > 600
+                                ? 2
+                                : 1;
+                            return Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 1080,
+                                ),
+                                child: GridView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  gridDelegate:
+                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: crossAxis,
+                                        crossAxisSpacing: 16,
+                                        mainAxisSpacing: 16,
+                                        childAspectRatio: 1.4,
+                                      ),
+                                  itemCount: visibleProjects.length,
+                                  itemBuilder: (_, index) => _ProjectCard(
+                                    project: visibleProjects[index],
+                                    index: index,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                    ],
                   );
                 },
               ),
@@ -106,6 +172,7 @@ class _FilterTabState extends State<_FilterTab> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
@@ -120,7 +187,7 @@ class _FilterTabState extends State<_FilterTab> {
             color: widget.isActive
                 ? AppColors.cyan.withValues(alpha: 0.15)
                 : _hovered
-                ? AppColors.bgCard
+                ? (isDark ? AppColors.bgCard : AppColors.bgSecondary)
                 : Colors.transparent,
             border: Border.all(
               color: widget.isActive
@@ -155,195 +222,76 @@ class _ProjectCard extends StatefulWidget {
 class _ProjectCardState extends State<_ProjectCard> {
   bool _hovered = false;
 
+  void _openDetails() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProjectDetailPage(project: widget.project),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = widget.project;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return MouseRegion(
           cursor: SystemMouseCursors.click,
           onEnter: (_) => setState(() => _hovered = true),
           onExit: (_) => setState(() => _hovered = false),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            transform: Matrix4.identity()
-              ..translate(0.0, _hovered ? -6.0 : 0.0),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: _hovered
-                    ? [p.accentColor.withValues(alpha: 0.12), AppColors.bgCard]
-                    : [AppColors.bgCard, AppColors.bgSecondary],
+          child: GestureDetector(
+            onTap: _openDetails,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              transform: Matrix4.translationValues(
+                0.0,
+                _hovered ? -6.0 : 0.0,
+                0.0,
               ),
-              border: Border.all(
-                color: _hovered
-                    ? p.accentColor.withValues(alpha: 0.5)
-                    : AppColors.borderGlass,
-                width: _hovered ? 1.5 : 1,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: _hovered
+                      ? [
+                          p.accentColor.withValues(alpha: isDark ? 0.12 : 0.08),
+                          isDark ? AppColors.bgCard : Colors.white,
+                        ]
+                      : [
+                          isDark ? AppColors.bgCard : Colors.white,
+                          isDark
+                              ? AppColors.bgSecondary
+                              : AppColors.bgSecondary,
+                        ],
+                ),
+                border: Border.all(
+                  color: _hovered
+                      ? p.accentColor.withValues(alpha: 0.5)
+                      : AppColors.borderGlass,
+                  width: _hovered ? 1.5 : 1,
+                ),
+                boxShadow: _hovered
+                    ? [
+                        BoxShadow(
+                          color: p.accentColor.withValues(alpha: 0.2),
+                          blurRadius: 30,
+                          offset: const Offset(0, 10),
+                        ),
+                      ]
+                    : [],
               ),
-              boxShadow: _hovered
-                  ? [
-                      BoxShadow(
-                        color: p.accentColor.withValues(alpha: 0.2),
-                        blurRadius: 30,
-                        offset: const Offset(0, 10),
-                      ),
-                    ]
-                  : [],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Thumbnail / Banner
-                Container(
-                  height: 160,
-                  decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(16),
-                    ),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        p.accentColor.withValues(alpha: 0.3),
-                        AppColors.bgPrimary,
-                      ],
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(p.emoji, style: const TextStyle(fontSize: 56)),
-                  ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: _ProjectFolderCard(
+                  project: p,
+                  isDark: isDark,
+                  onGithubTap: p.githubUrl == null
+                      ? null
+                      : () => launchUrlString(p.githubUrl!),
+                  onLiveTap: _openDetails,
                 ),
-
-                // Content
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: SingleChildScrollView(
-                            physics: const BouncingScrollPhysics(),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Category badge
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(4),
-                                    color: p.accentColor.withValues(alpha: 0.1),
-                                    border: Border.all(
-                                      color: p.accentColor.withValues(
-                                        alpha: 0.3,
-                                      ),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    p.category,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: p.accentColor,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-
-                                Text(
-                                  p.title,
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  p.description,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.textSecondary,
-                                    height: 1.5,
-                                  ),
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 12),
-
-                                // Tags
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: p.tags.map((tag) {
-                                    return Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(4),
-                                        color: AppColors.bgPrimary,
-                                        border: Border.all(
-                                          color: AppColors.borderSubtle,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        tag,
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          color: AppColors.textMuted,
-                                        ),
-                                      ),
-                                    );
-                                  }).toList(),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Buttons
-                        Row(
-                          children: [
-                            if (p.githubUrl != null)
-                              Expanded(
-                                child: _SmallButton(
-                                  label: 'GitHub',
-                                  icon: Icons.code,
-                                  color: AppColors.textSecondary,
-                                  onTap: () {},
-                                ),
-                              ),
-                            if (p.githubUrl != null && p.liveUrl != null)
-                              const SizedBox(width: 8),
-                            if (p.liveUrl != null)
-                              Expanded(
-                                child: _SmallButton(
-                                  label: 'Live Demo',
-                                  icon: Icons.open_in_new,
-                                  color: p.accentColor,
-                                  filled: true,
-                                  onTap: () {},
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         )
@@ -356,67 +304,399 @@ class _ProjectCardState extends State<_ProjectCard> {
   }
 }
 
-class _SmallButton extends StatefulWidget {
-  final String label;
-  final IconData icon;
-  final Color color;
-  final bool filled;
-  final VoidCallback onTap;
+class _ProjectFolderCard extends StatelessWidget {
+  final ProjectModel project;
+  final bool isDark;
+  final VoidCallback? onGithubTap;
+  final VoidCallback? onLiveTap;
 
-  const _SmallButton({
-    required this.label,
-    required this.icon,
-    required this.color,
-    this.filled = false,
-    required this.onTap,
+  const _ProjectFolderCard({
+    required this.project,
+    required this.isDark,
+    required this.onGithubTap,
+    required this.onLiveTap,
   });
 
   @override
-  State<_SmallButton> createState() => _SmallButtonState();
+  Widget build(BuildContext context) {
+    final projectName = project.projectName?.trim();
+    final folderColor = project.accentColor;
+    final folderLight = Color.lerp(folderColor, Colors.white, 0.18)!;
+    final folderDark = Color.lerp(folderColor, Colors.black, 0.22)!;
+    final foreground = folderDark.computeLuminance() > 0.45
+        ? AppColors.bgPrimary
+        : Colors.white;
+    final mutedForeground = foreground.withValues(alpha: 0.78);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final isCompact = width < 180;
+        final faceTop = constraints.maxHeight * (isCompact ? 0.3 : 0.39);
+        return Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      folderLight.withValues(alpha: isDark ? 0.32 : 0.16),
+                      folderColor.withValues(alpha: isDark ? 0.22 : 0.12),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 20,
+              left: width * 0.18,
+              width: width * 0.3,
+              height: 24,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: folderColor.withValues(alpha: 0.72),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 14,
+              left: width * 0.1,
+              right: width * 0.1,
+              height: faceTop + 8,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final imageUrls = project.screenshotUrls.isEmpty
+                      ? [project.coverImageUrl]
+                      : project.screenshotUrls;
+                  const overlap = 0.52;
+                  final cardWidth =
+                      constraints.maxWidth /
+                      (1 + (imageUrls.length - 1) * overlap);
+                  final verticalOffset = constraints.maxHeight * 0.14;
+                  final topStep = imageUrls.length > 1
+                      ? verticalOffset / (imageUrls.length - 1)
+                      : 0.0;
+                  final cardHeight = constraints.maxHeight - verticalOffset;
+
+                  return Stack(
+                    children: List.generate(imageUrls.length, (index) {
+                      final imageUrl = imageUrls[index];
+                      return Positioned(
+                        left: index * cardWidth * overlap,
+                        top: index * topStep,
+                        width: cardWidth,
+                        height: cardHeight,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.bgSecondary,
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(color: Colors.white, width: 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.14),
+                                blurRadius: 14,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: imageUrl == null
+                                  ? ColoredBox(
+                                      color: folderColor.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      child: Icon(
+                                        Icons.image_outlined,
+                                        color: folderColor,
+                                        size: 30,
+                                      ),
+                                    )
+                                  : RemoteImage(
+                                      url: imageUrl,
+                                      loadingBuilder: (_) => Center(
+                                        child: Icon(
+                                          Icons.image_outlined,
+                                          color: folderColor,
+                                        ),
+                                      ),
+                                      errorBuilder: (_) => Center(
+                                        child: Icon(
+                                          Icons.image_not_supported_outlined,
+                                          color: folderColor,
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  );
+                },
+              ),
+            ),
+            Positioned(
+              top: faceTop - 12,
+              left: width * 0.035,
+              right: width * 0.035,
+              height: 28,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: folderLight,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(18),
+                    bottom: Radius.circular(8),
+                  ),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.52),
+                    width: 1.5,
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: faceTop,
+              left: width * 0.035,
+              right: width * 0.035,
+              bottom: 8,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: [
+                    BoxShadow(
+                      color: folderDark.withValues(alpha: 0.26),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [folderLight, folderColor, folderDark],
+                      ),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        isCompact ? 10 : 17,
+                        isCompact ? 10 : 18,
+                        isCompact ? 10 : 17,
+                        isCompact ? 8 : 14,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                _categoryIcon(project.category),
+                                size: 15,
+                                color: foreground,
+                              ),
+                              SizedBox(width: isCompact ? 3 : 6),
+                              Expanded(
+                                child: Text(
+                                  project.category,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: foreground,
+                                    fontSize: isCompact ? 9 : 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              if (!isCompact)
+                                Text(
+                                  '${project.tags.length} technologies',
+                                  style: TextStyle(
+                                    color: mutedForeground,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          SizedBox(height: isCompact ? 5 : 10),
+                          if (!isCompact &&
+                              projectName != null &&
+                              projectName.isNotEmpty)
+                            Text(
+                              projectName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: mutedForeground,
+                                fontSize: 12,
+                              ),
+                            ),
+                          Text(
+                            project.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: foreground,
+                              fontSize: isCompact ? 13 : 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(height: isCompact ? 3 : 6),
+                          Text(
+                            project.description,
+                            maxLines: isCompact ? 1 : 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: mutedForeground,
+                              fontSize: isCompact ? 9 : 11,
+                              height: isCompact ? 1.15 : 1.35,
+                            ),
+                          ),
+                          SizedBox(height: isCompact ? 5 : 9),
+                          Wrap(
+                            spacing: isCompact ? 3 : 5,
+                            runSpacing: isCompact ? 3 : 5,
+                            children: project.tags.take(isCompact ? 2 : 3).map((
+                              tag,
+                            ) {
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: foreground.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: foreground.withValues(alpha: 0.22),
+                                  ),
+                                ),
+                                child: Text(
+                                  tag,
+                                  style: TextStyle(
+                                    color: foreground,
+                                    fontSize: isCompact ? 8 : 9,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                          const Spacer(),
+                          if (onGithubTap != null || onLiveTap != null)
+                            Row(
+                              children: [
+                                if (onGithubTap != null)
+                                  Expanded(
+                                    child: _FolderActionButton(
+                                      label: isCompact ? 'Code' : 'GitHub',
+                                      icon: Icons.code,
+                                      foreground: foreground,
+                                      onTap: onGithubTap!,
+                                      compact: isCompact,
+                                    ),
+                                  ),
+                                if (onGithubTap != null && onLiveTap != null)
+                                  const SizedBox(width: 8),
+                                if (onLiveTap != null)
+                                  Expanded(
+                                    child: _FolderActionButton(
+                                      label: isCompact
+                                          ? 'Open'
+                                          : 'View Project',
+                                      icon: Icons.arrow_forward,
+                                      foreground: foreground,
+                                      onTap: onLiveTap!,
+                                      filled: true,
+                                      compact: isCompact,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  IconData _categoryIcon(String category) {
+    return switch (category.toLowerCase()) {
+      'mobile' => Icons.phone_iphone,
+      'web' => Icons.language,
+      'backend' => Icons.dns_outlined,
+      'game' => Icons.sports_esports_outlined,
+      'ai' => Icons.auto_awesome_outlined,
+      _ => Icons.folder_outlined,
+    };
+  }
 }
 
-class _SmallButtonState extends State<_SmallButton> {
-  bool _hovered = false;
+class _FolderActionButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color foreground;
+  final VoidCallback onTap;
+  final bool filled;
+  final bool compact;
+
+  const _FolderActionButton({
+    required this.label,
+    required this.icon,
+    required this.foreground,
+    required this.onTap,
+    this.filled = false,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 8),
+    return Material(
+      color: filled ? foreground.withValues(alpha: 0.14) : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 3 : 8,
+            vertical: compact ? 6 : 9,
+          ),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6),
-            color: widget.filled
-                ? widget.color.withValues(alpha: _hovered ? 0.9 : 0.8)
-                : _hovered
-                ? AppColors.bgPrimary
-                : Colors.transparent,
-            border: Border.all(
-              color: widget.filled
-                  ? Colors.transparent
-                  : widget.color.withValues(alpha: _hovered ? 0.6 : 0.3),
-            ),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: foreground.withValues(alpha: 0.3)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                widget.icon,
-                size: 14,
-                color: widget.filled ? Colors.black : widget.color,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                widget.label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: widget.filled ? Colors.black : widget.color,
+              Icon(icon, size: compact ? 11 : 14, color: foreground),
+              SizedBox(width: compact ? 2 : 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: compact ? 8 : 10,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

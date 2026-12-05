@@ -16,7 +16,8 @@ class PortfolioNavbar extends ConsumerWidget {
     final isScrolled = ref.watch(navbarScrolledProvider);
     final activeIndex = ref.watch(activeNavIndexProvider);
     final sectionKeys = ref.watch(sectionKeysProvider);
-    final isMobile = MediaQuery.of(context).size.width < AppSizes.mobileBreakpoint;
+    final isMobile =
+        MediaQuery.of(context).size.width < AppSizes.mobileBreakpoint;
 
     void scrollTo(int index) {
       ref.read(activeNavIndexProvider.notifier).state = index;
@@ -42,11 +43,11 @@ class PortfolioNavbar extends ConsumerWidget {
             : Colors.transparent,
         border: isScrolled
             ? Border(
-          bottom: BorderSide(
-            color: AppColors.cyan.withOpacity(0.15),
-            width: 1,
-          ),
-        )
+                bottom: BorderSide(
+                  color: AppColors.cyan.withOpacity(0.15),
+                  width: 1,
+                ),
+              )
             : null,
       ),
       child: ClipRect(
@@ -55,7 +56,7 @@ class PortfolioNavbar extends ConsumerWidget {
               ? ImageFilter.blur(sigmaX: 20, sigmaY: 20)
               : ImageFilter.blur(sigmaX: 0, sigmaY: 0),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 32),
             child: Row(
               children: [
                 // Logo
@@ -84,16 +85,14 @@ class PortfolioNavbar extends ConsumerWidget {
                       onTap: () => scrollTo(e.key),
                     );
                   }),
-                  const SizedBox(width: 24),
-                  GlowButton(
-                    label: 'Hire Me',
-                    onTap: () {},
-                  ),
-                ] else
+                  const SizedBox(width: 12),
+                  GlowButton(label: 'Hire Me', onTap: () {}),
+                ] else ...[
                   IconButton(
                     icon: const Icon(Icons.menu, color: AppColors.textPrimary),
                     onPressed: () => _showMobileMenu(context, scrollTo),
                   ),
+                ],
               ],
             ),
           ),
@@ -116,7 +115,10 @@ class PortfolioNavbar extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: AppConstants.navItems.asMap().entries.map((e) {
             return ListTile(
-              title: Text(e.value, style: const TextStyle(color: AppColors.textPrimary)),
+              title: Text(
+                e.value,
+                style: const TextStyle(color: AppColors.textPrimary),
+              ),
               onTap: () {
                 Navigator.pop(context);
                 scrollTo(e.key);
@@ -181,11 +183,11 @@ class _NavItemState extends State<_NavItem> {
                   gradient: AppColors.cyanPurpleGradient,
                   boxShadow: active
                       ? [
-                    BoxShadow(
-                      color: AppColors.cyan.withOpacity(0.6),
-                      blurRadius: 6,
-                    )
-                  ]
+                          BoxShadow(
+                            color: AppColors.cyan.withOpacity(0.6),
+                            blurRadius: 6,
+                          ),
+                        ]
                       : null,
                 ),
               ),

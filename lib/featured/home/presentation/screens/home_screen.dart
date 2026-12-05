@@ -4,10 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/provider/scroll_provider.dart';
 import '../../../../shared/widget/navbar.dart';
 import '../../../../shared/widget/footer.dart';
-import '../../../about/prsentation/screens/about_section.dart';
 import '../../../hero/presentation/screens/hero_section.dart';
 import '../../../skill/presentation/screens/skill_section.dart';
 import '../../../projects/presentation/screens/project_section.dart';
+import '../../../startups/presentation/screens/startup_section.dart';
+import '../../../robotics/presentation/screens/robotics_section.dart';
 import '../../../exprience/presentation/screens/exprience_secton.dart';
 import '../../../contact/presentation/screens/contact_section.dart';
 import '_back_to_top_button.dart';
@@ -77,40 +78,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Column(
               children: [
                 // Hero
-                KeyedSubtree(
-                  key: keyList[0],
-                  child: const HeroSection(),
-                ),
+                KeyedSubtree(key: keyList[0], child: const HeroSection()),
 
-                // About
-                KeyedSubtree(
-                  key: keyList[1],
-                  child: const AboutSection(),
-                ),
-
-                // Skills
-                KeyedSubtree(
-                  key: keyList[2],
-                  child: SkillsSection(),
-                ),
+                // Startups
+                KeyedSubtree(key: keyList[1], child: const StartupSection()),
 
                 // Projects
-                KeyedSubtree(
-                  key: keyList[3],
-                  child: const ProjectsSection(),
-                ),
+                KeyedSubtree(key: keyList[2], child: const ProjectsSection()),
+
+                // Robotics
+                KeyedSubtree(key: keyList[3], child: const RoboticsSection()),
+
+                // Skills
+                KeyedSubtree(key: keyList[4], child: SkillsSection()),
 
                 // Experience
-                KeyedSubtree(
-                  key: keyList[4],
-                  child: const ExperienceSection(),
-                ),
+                KeyedSubtree(key: keyList[5], child: const ExperienceSection()),
 
                 // Contact
-                KeyedSubtree(
-                  key: keyList[5],
-                  child: const ContactSection(),
-                ),
+                KeyedSubtree(key: keyList[6], child: const ContactSection()),
 
                 // Footer
                 const PortfolioFooter(),
@@ -119,19 +105,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
 
           // Sticky navbar
-          const Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: PortfolioNavbar(),
-          ),
+          const Positioned(top: 0, left: 0, right: 0, child: PortfolioNavbar()),
 
           // Back to top
-          const Positioned(
-            bottom: 32,
-            right: 32,
-            child: BackToTopButton(),
-          ),
+          const Positioned(bottom: 32, right: 32, child: BackToTopButton()),
         ],
       ),
     );

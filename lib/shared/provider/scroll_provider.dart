@@ -23,9 +23,10 @@ final navbarScrolledProvider = StateProvider<bool>((ref) => false);
 final sectionKeysProvider = Provider<Map<String, GlobalKey>>((ref) {
   return {
     'home': GlobalKey(),
-    'about': GlobalKey(),
-    'skills': GlobalKey(),
+    'startups': GlobalKey(),
     'projects': GlobalKey(),
+    'robotics': GlobalKey(),
+    'skills': GlobalKey(),
     'experience': GlobalKey(),
     'contact': GlobalKey(),
   };
@@ -37,3 +38,6 @@ final cursorHoveringProvider = StateProvider<bool>((ref) => false);
 
 // ── Loading State ────────────────────────────────────────────────
 final loadingCompleteProvider = StateProvider<bool>((ref) => false);
+
+// ── Portfolio Theme ─────────────────────────────────────────
+final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.light);
