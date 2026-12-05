@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/constance/app_constance.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/url_lunch.dart';
 import '../provider/scroll_provider.dart';
 import 'glow_button.dart';
 
@@ -86,7 +87,11 @@ class PortfolioNavbar extends ConsumerWidget {
                     );
                   }),
                   const SizedBox(width: 12),
-                  GlowButton(label: 'Hire Me', onTap: () {}),
+                  GlowButton(
+                    label: 'Hire Me',
+                    icon: Icons.send_rounded,
+                    onTap: () => launchUrlString(AppConstants.whatsAppUrl),
+                  ),
                 ] else ...[
                   IconButton(
                     icon: const Icon(Icons.menu, color: AppColors.textPrimary),

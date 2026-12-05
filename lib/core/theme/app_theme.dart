@@ -5,41 +5,49 @@ import 'package:google_fonts/google_fonts.dart';
 class AppColors {
   AppColors._();
 
-  // Backgrounds
+  // Page and card surfaces: primary canvas, raised section surface, cards, glass overlays.
   static const Color bgPrimary = Color(0xFFFFFFFF);
   static const Color bgSecondary = Color(0xFFF7F5F2);
   static const Color bgCard = Color(0xFFFFFFFF);
-  static const Color bgGlass = Color(0x14C84F0A);
+  static const Color bgGlass = Color(0x14FF9800);
 
-  // Accents
-  static const Color cyan = Color(0xFFC84F0A);
-  static const Color cyanGlow = Color(0x40C84F0A);
-  static const Color cyanDim = Color(0xFF9F3C05);
-  static const Color purple = Color(0xFF9F3C05);
-  static const Color purpleGlow = Color(0x409F3C05);
-  static const Color purpleDim = Color(0xFF7F2F04);
-  static const Color pink = Color(0xFFC84F0A);
+  // Primary orange (#FF9800): buttons, links, highlights, and focus states.
+  static const Color cyan = Color(0xFFFF9800);
+  // Soft primary-orange glow for shadows and ambient highlights.
+  static const Color cyanGlow = Color(0x40FF9800);
+  // Deeper orange (#F57C00) for gradients and pressed/contrast states.
+  static const Color cyanDim = Color(0xFFF57C00);
+  // Secondary orange (#FB8C00): currently used anywhere a secondary accent is needed.
+  static const Color purple = Color(0xFFFB8C00);
+  // Soft secondary-orange glow for shadows.
+  static const Color purpleGlow = Color(0x40FB8C00);
+  // Dark orange (#EF6C00) for secondary gradients and depth.
+  static const Color purpleDim = Color(0xFFEF6C00);
+  // Warm orange accent for badges and decorative highlights.
+  static const Color pink = Color(0xFFFF9800);
 
-  // Text
+  // Text colors: primary content, supporting copy, and muted labels.
   static const Color textPrimary = Color(0xFF20201E);
   static const Color textSecondary = Color(0xFF5F5B56);
   static const Color textMuted = Color(0xFF858078);
 
-  // Borders
-  static const Color borderGlass = Color(0x1FC84F0A);
+  // Borders: orange-tinted glass edges and neutral subtle separators.
+  static const Color borderGlass = Color(0x1FFF9800);
   static const Color borderSubtle = Color(0x1F20201E);
 
-  // Gradients
+  // Hero backdrop gradient across the main landing section.
   static const LinearGradient heroGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [Color(0xFFFFFFFF), Color(0xFFFAF8F5), Color(0xFFFFFFFF)],
   );
 
+  // Orange gradient used for emphasized text and accents.
   static const LinearGradient cyanPurpleGradient = LinearGradient(
     colors: [cyan, cyanDim],
   );
 
+  // Neutral card surface gradient.
   static const LinearGradient cardGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
